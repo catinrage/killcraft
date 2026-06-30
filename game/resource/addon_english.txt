@@ -1,0 +1,15 @@
+"lang"
+{
+  "Language" "English"
+  "Tokens"
+  {
+    "addon_game_name" "Killcraft"
+    "DOTA_Tooltip_ability_item_killcraft_tome_of_knowledge" "Tome of Knowledge"
+    "DOTA_Tooltip_ability_item_killcraft_tome_of_knowledge_Description" "Consume to receive a Killcraft ability offer. Choose one of four spells or discard the offer."
+    "DOTA_Tooltip_ability_item_killcraft_tome_of_knowledge_Lore" "Knowledge is another weapon."
+    "DOTA_Tooltip_modifier_killcraft_arsenal_slots" "Extra Arsenal Slots"
+    "DOTA_Tooltip_modifier_killcraft_arsenal_slots_Description" "Bought in the Gem Shop. Each stack lets you hold one more spell."
+    "DOTA_Tooltip_modifier_killcraft_arcane" "Arcane Mastery"
+    "DOTA_Tooltip_modifier_killcraft_arcane_Description" "+10 mana regeneration and +300 maximum mana."
+  }
+}

@@ -1,0 +1,52 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->
+{
+	"Killcraft.WindowOpen" =
+	{
+		type = "dota_update_default"
+		volume = 0.7
+		vsnd_files =
+		[
+			"panorama/sounds/window-open.vsnd"
+		]
+	}
+
+	"Killcraft.OfferingWindowOpen" =
+	{
+		type = "dota_update_default"
+		volume = 0.8
+		vsnd_files =
+		[
+			"panorama/sounds/offering-window-open.vsnd"
+		]
+	}
+
+	"Killcraft.DiscardOffer" =
+	{
+		type = "dota_update_default"
+		volume = 0.8
+		vsnd_files =
+		[
+			"panorama/sounds/discard-offer.vsnd"
+		]
+	}
+
+	"Killcraft.SellSpell" =
+	{
+		type = "dota_update_default"
+		volume = 0.8
+		vsnd_files =
+		[
+			"panorama/sounds/sell-spell.vsnd"
+		]
+	}
+
+	"Killcraft.GemBuyback" =
+	{
+		type = "dota_update_default"
+		volume = 0.9
+		vsnd_files =
+		[
+			"panorama/sounds/gem-buyback.vsnd"
+		]
+	}
+}

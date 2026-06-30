@@ -1,0 +1,11 @@
+"AddonInfo"
+{
+  "IsPlayable"      "1"
+  "maps"            "dota"
+  "MinimalPrecache" "0"
+
+  "dota"
+  {
+    "MaxPlayers" "10"
+  }
+}
