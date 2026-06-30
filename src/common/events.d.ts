@@ -11,6 +11,9 @@ interface CustomGameEventDeclarations {
   // Gem economy + shop
   killcraft_gems_update: KillcraftGemsUpdateEvent;
   killcraft_shop_purchase: KillcraftShopPurchaseEvent;
+  killcraft_upgrade_purchase: KillcraftUpgradePurchaseEvent;
+  killcraft_upgrades_request_state: Record<string, never>;
+  killcraft_upgrades_update: KillcraftUpgradesUpdateEvent;
   killcraft_steal_open: KillcraftStealOpenEvent;
   killcraft_steal_choose: KillcraftStealChooseEvent;
   killcraft_steal_cancel: KillcraftStealCancelEvent;
@@ -89,6 +92,43 @@ type KillcraftShopItem =
 
 interface KillcraftShopPurchaseEvent {
   item: KillcraftShopItem;
+}
+
+type KillcraftHeroUpgrade =
+  | 'aoeRadius'
+  | 'castRange'
+  | 'movementSpeed'
+  | 'cooldownReduction'
+  | 'statusResistance'
+  | 'nightVision'
+  | 'spellAmplification'
+  | 'magicResistance'
+  | 'spellLifesteal'
+  | 'debuffAmplification';
+
+interface KillcraftHeroUpgradeLevels {
+  aoeRadius: number;
+  castRange: number;
+  movementSpeed: number;
+  cooldownReduction: number;
+  statusResistance: number;
+  nightVision: number;
+  spellAmplification: number;
+  magicResistance: number;
+  spellLifesteal: number;
+  debuffAmplification: number;
+}
+
+interface KillcraftUpgradePurchaseEvent {
+  upgrade: KillcraftHeroUpgrade;
+}
+
+interface KillcraftUpgradesUpdateEvent {
+  earlyCost: number;
+  lateCost: number;
+  lateStartLevel: number;
+  maxLevel: number;
+  levels: KillcraftHeroUpgradeLevels;
 }
 
 // Whether an enemy-targeting flow is stealing the spell or cursing it.

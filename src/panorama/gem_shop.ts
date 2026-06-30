@@ -11,11 +11,112 @@ const CURSE_COST = 4;
 const SLOT_COST = 8;
 const BUYBACK_COST = 5;
 
+interface UpgradeOption {
+  id: KillcraftHeroUpgrade;
+  name: string;
+  description: string;
+  perLevel: number;
+  percent: boolean;
+}
+
+interface UpgradeRowPanels {
+  root: Panel;
+  level: LabelPanel;
+  total: LabelPanel;
+  cost: LabelPanel;
+  segments: Panel[];
+}
+
+const UPGRADE_OPTIONS: UpgradeOption[] = [
+  {
+    id: 'aoeRadius',
+    name: 'AOE RADIUS',
+    description: 'Expand the area of every affected spell.',
+    perLevel: 30,
+    percent: false,
+  },
+  {
+    id: 'castRange',
+    name: 'CAST RANGE',
+    description: 'Cast targeted spells from farther away.',
+    perLevel: 20,
+    percent: false,
+  },
+  {
+    id: 'movementSpeed',
+    name: 'MOVEMENT SPEED',
+    description: 'Gain flat movement speed.',
+    perLevel: 25,
+    percent: false,
+  },
+  {
+    id: 'cooldownReduction',
+    name: 'COOLDOWN REDUCTION',
+    description: 'Make every ability available sooner.',
+    perLevel: 5,
+    percent: true,
+  },
+  {
+    id: 'statusResistance',
+    name: 'STATUS RESISTANCE',
+    description: 'Reduce the duration of enemy debuffs.',
+    perLevel: 5,
+    percent: true,
+  },
+  {
+    id: 'nightVision',
+    name: 'NIGHT VISION',
+    description: 'See farther during the night.',
+    perLevel: 75,
+    percent: false,
+  },
+  {
+    id: 'spellAmplification',
+    name: 'SPELL AMPLIFICATION',
+    description: 'Increase all spell damage dealt.',
+    perLevel: 8,
+    percent: true,
+  },
+  {
+    id: 'magicResistance',
+    name: 'MAGIC RESISTANCE',
+    description: 'Reduce incoming magical damage.',
+    perLevel: 5,
+    percent: true,
+  },
+  {
+    id: 'spellLifesteal',
+    name: 'SPELL LIFESTEAL',
+    description: 'Heal from spell damage dealt to enemies.',
+    perLevel: 5,
+    percent: true,
+  },
+  {
+    id: 'debuffAmplification',
+    name: 'DEBUFF AMPLIFICATION',
+    description: 'Make your debuffs last longer.',
+    perLevel: 6,
+    percent: true,
+  },
+];
+
 // Keys the player may bind spells to (alone or with Alt/Ctrl/Shift held).
 // Default ability keys (Q/W/E/R/D/F) and item digits are excluded so binding
 // never steals normal casting.
 const BIND_KEYS = [
-  'T', 'Y', 'G', 'H', 'Z', 'X', 'C', 'V', 'B', 'N', 'J', 'K', 'L',
+  'T',
+  'Y',
+  'G',
+  'H',
+  'Z',
+  'X',
+  'C',
+  'V',
+  'B',
+  'N',
+  'J',
+  'K',
+  'L',
 ];
 const BIND_HINT =
   'Click BIND, then press a free key — hold Alt / Ctrl / Shift for combos.';
@@ -31,10 +132,15 @@ class KillcraftGemShop {
   private readonly gemCount = $('#GemCount') as LabelPanel;
   private readonly shopGemCount = $('#ShopGemCount') as LabelPanel;
   private readonly toast = $('#KcToast') as LabelPanel;
+  private readonly hudBar = $('#KcButtonBar');
+  private readonly hudBarArrow = $('#HudBarToggleArrow') as LabelPanel;
 
   private readonly shopModal = $('#ShopModal');
   private readonly buyUltimate = $('#BuyUltimate');
   private readonly buySteal = $('#BuySteal');
+  private readonly shopItems = $('#ShopItems');
+  private readonly shopUpgrades = $('#ShopUpgrades');
+  private readonly upgradeGrid = $('#UpgradeGrid');
 
   private readonly stealModal = $('#StealModal');
   private readonly stealList = $('#StealList');
@@ -61,6 +167,24 @@ class KillcraftGemShop {
   private stealAction: 'steal' | 'curse' = 'steal';
   private sellToken = 0;
   private toastGeneration = 0;
+  private hudBarCollapsed = false;
+  private upgradeEarlyCost = 3;
+  private upgradeLateCost = 5;
+  private upgradeLateStartLevel = 6;
+  private upgradeMaxLevel = 10;
+  private readonly upgradeLevels: KillcraftHeroUpgradeLevels = {
+    aoeRadius: 0,
+    castRange: 0,
+    movementSpeed: 0,
+    cooldownReduction: 0,
+    statusResistance: 0,
+    nightVision: 0,
+    spellAmplification: 0,
+    magicResistance: 0,
+    spellLifesteal: 0,
+    debuffAmplification: 0,
+  };
+  private readonly upgradeRows: { [key: string]: UpgradeRowPanels } = {};
 
   private reorderItems: ReorderItem[] = [];
 
@@ -83,8 +207,12 @@ class KillcraftGemShop {
     GameEvents.Subscribe('killcraft_sell_open', (event) =>
       this.onSellOpen(event),
     );
+    GameEvents.Subscribe('killcraft_upgrades_update', (event) =>
+      this.onUpgradesUpdate(event),
+    );
 
     $('#BuyOfferButton').SetPanelEvent('onactivate', () => this.buyOffer());
+    $('#HudBarToggle').SetPanelEvent('onactivate', () => this.toggleHudBar());
 
     $('#HelpButton').SetPanelEvent('onactivate', () => this.openHelp());
     $('#HelpShade').SetPanelEvent('onactivate', () => this.closeHelp());
@@ -98,10 +226,18 @@ class KillcraftGemShop {
     $('#HelpTabCombat').SetPanelEvent('onactivate', () =>
       this.showHelpTab('Combat'),
     );
-    $('#ReorderButton').SetPanelEvent('onactivate', () => this.requestReorder());
+    $('#ReorderButton').SetPanelEvent('onactivate', () =>
+      this.requestReorder(),
+    );
     $('#GemBadge').SetPanelEvent('onactivate', () => this.openShop());
     $('#ShopShade').SetPanelEvent('onactivate', () => this.closeShop());
     $('#CloseShop').SetPanelEvent('onactivate', () => this.closeShop());
+    $('#ShopTabItems').SetPanelEvent('onactivate', () =>
+      this.showShopTab('items'),
+    );
+    $('#ShopTabUpgrades').SetPanelEvent('onactivate', () =>
+      this.showShopTab('upgrades'),
+    );
     this.buyUltimate.SetPanelEvent('onactivate', () => this.purchaseUltimate());
     this.buySteal.SetPanelEvent('onactivate', () => this.purchaseSteal());
     $('#BuyCurse').SetPanelEvent('onactivate', () => this.purchaseCurse());
@@ -116,9 +252,12 @@ class KillcraftGemShop {
     $('#ReorderShade').SetPanelEvent('onactivate', () => this.closeReorder());
     $('#ReorderClose').SetPanelEvent('onactivate', () => this.closeReorder());
 
+    this.createUpgradeRows();
+
     // Ask the server to push our current balance on load.
+    GameEvents.SendCustomGameEventToServer('killcraft_offer_request_state', {});
     GameEvents.SendCustomGameEventToServer(
-      'killcraft_offer_request_state',
+      'killcraft_upgrades_request_state',
       {},
     );
   }
@@ -138,12 +277,28 @@ class KillcraftGemShop {
     this.refreshAffordability();
   }
 
+  private toggleHudBar(): void {
+    this.hudBarCollapsed = !this.hudBarCollapsed;
+    this.hudBar.SetHasClass('Collapsed', this.hudBarCollapsed);
+    this.hudBarArrow.text = this.hudBarCollapsed ? '◀' : '▶';
+    Game.EmitSound('General.ButtonClick');
+  }
+
   private refreshAffordability(): void {
     this.buyUltimate.SetHasClass('Unaffordable', this.gems < this.ultimateCost);
     this.buySteal.SetHasClass('Unaffordable', this.gems < this.stealCost);
     $('#BuyCurse').SetHasClass('Unaffordable', this.gems < CURSE_COST);
     $('#BuySlot').SetHasClass('Unaffordable', this.gems < SLOT_COST);
     $('#BuyBuyback').SetHasClass('Unaffordable', this.gems < BUYBACK_COST);
+    for (const option of UPGRADE_OPTIONS) {
+      const row = this.upgradeRows[option.id];
+      if (!row) continue;
+      row.root.SetHasClass(
+        'Unaffordable',
+        this.gems < this.upgradeCost(option.id) &&
+          this.upgradeLevels[option.id] < this.upgradeMaxLevel,
+      );
+    }
   }
 
   // --- Shop -------------------------------------------------------------
@@ -156,6 +311,118 @@ class KillcraftGemShop {
 
   private closeShop(): void {
     this.shopModal.AddClass('Hidden');
+  }
+
+  private showShopTab(tab: 'items' | 'upgrades'): void {
+    const upgrades = tab === 'upgrades';
+    $('#ShopTabItems').SetHasClass('Active', !upgrades);
+    $('#ShopTabUpgrades').SetHasClass('Active', upgrades);
+    this.shopItems.SetHasClass('Hidden', upgrades);
+    this.shopUpgrades.SetHasClass('Hidden', !upgrades);
+    Game.EmitSound('General.ButtonClick');
+  }
+
+  private createUpgradeRows(): void {
+    for (const option of UPGRADE_OPTIONS) {
+      const root = $.CreatePanel('Panel', this.upgradeGrid, '');
+      root.AddClass('UpgradeOption');
+      root.hittest = true;
+
+      const glyph = $.CreatePanel('Panel', root, '');
+      glyph.AddClass('UpgradeGlyph');
+      glyph.AddClass(`UpgradeIcon-${option.id}`);
+
+      const body = $.CreatePanel('Panel', root, '');
+      body.AddClass('UpgradeBody');
+      const header = $.CreatePanel('Panel', body, '');
+      header.AddClass('UpgradeHeader');
+      const name = $.CreatePanel('Label', header, '');
+      name.AddClass('UpgradeName');
+      name.text = option.name;
+      const level = $.CreatePanel('Label', header, '') as LabelPanel;
+      level.AddClass('UpgradeLevel');
+
+      const description = $.CreatePanel('Label', body, '');
+      description.AddClass('UpgradeDescription');
+      description.text = option.description;
+
+      const track = $.CreatePanel('Panel', body, '');
+      track.AddClass('UpgradeTrack');
+      const segments: Panel[] = [];
+      for (let index = 0; index < 10; index++) {
+        const segment = $.CreatePanel('Panel', track, '');
+        segment.AddClass('UpgradeSegment');
+        segments.push(segment);
+      }
+
+      const footer = $.CreatePanel('Panel', body, '');
+      footer.AddClass('UpgradeFooter');
+      const total = $.CreatePanel('Label', footer, '') as LabelPanel;
+      total.AddClass('UpgradeTotal');
+      const buy = $.CreatePanel('Panel', footer, '');
+      buy.AddClass('UpgradeBuy');
+      const cost = $.CreatePanel('Label', buy, '') as LabelPanel;
+      cost.AddClass('UpgradeCost');
+      const gem = $.CreatePanel('Panel', buy, '');
+      gem.AddClass('GemIcon');
+      gem.AddClass('Tiny');
+      const shine = $.CreatePanel('Panel', gem, '');
+      shine.AddClass('GemIconShine');
+
+      root.SetPanelEvent('onactivate', () => this.purchaseUpgrade(option.id));
+      this.upgradeRows[option.id] = { root, level, total, cost, segments };
+    }
+    this.renderUpgrades();
+  }
+
+  private onUpgradesUpdate(
+    event: NetworkedData<KillcraftUpgradesUpdateEvent>,
+  ): void {
+    this.upgradeEarlyCost = event.earlyCost;
+    this.upgradeLateCost = event.lateCost;
+    this.upgradeLateStartLevel = event.lateStartLevel;
+    this.upgradeMaxLevel = event.maxLevel;
+    for (const option of UPGRADE_OPTIONS)
+      this.upgradeLevels[option.id] = event.levels[option.id];
+    this.renderUpgrades();
+    this.refreshAffordability();
+  }
+
+  private renderUpgrades(): void {
+    for (const option of UPGRADE_OPTIONS) {
+      const row = this.upgradeRows[option.id];
+      if (!row) continue;
+      const level = this.upgradeLevels[option.id];
+      const maximum = level >= this.upgradeMaxLevel;
+      row.level.text = `LV ${level} / ${this.upgradeMaxLevel}`;
+      row.total.text = `TOTAL +${level * option.perLevel}${option.percent ? '%' : ''}`;
+      row.cost.text = maximum ? 'MAX' : `${this.upgradeCost(option.id)}`;
+      row.root.SetHasClass('Maxed', maximum);
+      row.segments.forEach((segment, index) =>
+        segment.SetHasClass('Filled', index < level),
+      );
+    }
+  }
+
+  private purchaseUpgrade(upgrade: KillcraftHeroUpgrade): void {
+    if (this.upgradeLevels[upgrade] >= this.upgradeMaxLevel) {
+      this.deny();
+      return;
+    }
+    if (this.gems < this.upgradeCost(upgrade)) {
+      this.deny();
+      return;
+    }
+    Game.EmitSound('General.ButtonClick');
+    GameEvents.SendCustomGameEventToServer('killcraft_upgrade_purchase', {
+      upgrade,
+    });
+  }
+
+  private upgradeCost(upgrade: KillcraftHeroUpgrade): number {
+    return this.upgradeLevels[upgrade] + 1 >= this.upgradeLateStartLevel
+      ? this.upgradeLateCost
+      : this.upgradeEarlyCost;
   }
 
   private closeSteal(): void {
@@ -265,9 +532,7 @@ class KillcraftGemShop {
     Game.EmitSound('Killcraft.WindowOpen');
   }
 
-  private createSellSpell(
-    spell: NetworkedData<KillcraftStealSpell>,
-  ): void {
+  private createSellSpell(spell: NetworkedData<KillcraftStealSpell>): void {
     const card = $.CreatePanel('Panel', this.sellList, '');
     card.AddClass('StealSpell');
     card.SetHasClass('Ultimate', spell.ultimate === 1);
@@ -311,9 +576,7 @@ class KillcraftGemShop {
     GameEvents.SendCustomGameEventToServer('killcraft_buy_offer', {});
   }
 
-  private createStealEnemy(
-    enemy: NetworkedData<KillcraftStealEnemy>,
-  ): void {
+  private createStealEnemy(enemy: NetworkedData<KillcraftStealEnemy>): void {
     const group = $.CreatePanel('Panel', this.stealList, '');
     group.AddClass('StealEnemy');
 
@@ -394,9 +657,7 @@ class KillcraftGemShop {
     GameEvents.SendCustomGameEventToServer('killcraft_reorder_request', {});
   }
 
-  private onReorderOpen(
-    event: NetworkedData<KillcraftReorderOpenEvent>,
-  ): void {
+  private onReorderOpen(event: NetworkedData<KillcraftReorderOpenEvent>): void {
     this.reorderItems = this.toArray(event.spells).map((entry) => ({
       ownedId: entry.ownedId,
       ability: entry.ability,
@@ -494,9 +755,7 @@ class KillcraftGemShop {
     });
   }
 
-  private onMostWanted(
-    event: NetworkedData<KillcraftMostWantedEvent>,
-  ): void {
+  private onMostWanted(event: NetworkedData<KillcraftMostWantedEvent>): void {
     const targets = this.toArray(event.targets);
     this.mostWantedList.RemoveAndDeleteChildren();
     if (targets.length === 0) {

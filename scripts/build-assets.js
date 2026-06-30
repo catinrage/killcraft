@@ -34,6 +34,16 @@ function toCompilerPath(filePath) {
   return execFileSync('wslpath', ['-w', filePath], { encoding: 'utf8' }).trim();
 }
 
+function syncDirectory(source, target) {
+  fs.mkdirSync(target, { recursive: true });
+  for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
+    const sourcePath = path.join(source, entry.name);
+    const targetPath = path.join(target, entry.name);
+    if (entry.isDirectory()) syncDirectory(sourcePath, targetPath);
+    else fs.copyFileSync(sourcePath, targetPath);
+  }
+}
+
 (async () => {
   const dotaPath =
     process.env.DOTA_PATH || (isWsl() ? findDotaOnWsl() : await getDotaPath());
@@ -47,6 +57,13 @@ function toCompilerPath(filePath) {
     'resourcecompiler.exe',
   );
   const contentRoot = path.resolve(__dirname, '..', 'content');
+  const trackedContentRoot = path.resolve(__dirname, '..', 'addon_content');
+  // game/content are live Dota symlinks and therefore cannot have descendants
+  // tracked by Git. Keep authored Panorama assets in addon_content and sync
+  // them into the linked addon before compiling resources.
+  if (fs.existsSync(trackedContentRoot)) {
+    syncDirectory(trackedContentRoot, contentRoot);
+  }
   const soundsRoot = path.join(contentRoot, 'sounds');
   const inputs = fs
     .readdirSync(soundsRoot)

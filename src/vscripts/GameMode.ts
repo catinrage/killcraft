@@ -1,10 +1,12 @@
 import { AbilityRegistry } from './killcraft/AbilityRegistry';
 import { GemManager } from './killcraft/GemManager';
+import { HeroUpgradeManager } from './killcraft/HeroUpgradeManager';
 import { MostWanted } from './killcraft/MostWanted';
 import { OfferManager } from './killcraft/OfferManager';
 
-// Killcraft halves the standard hero respawn time.
-const RESPAWN_TIME_SCALE = 0.5;
+// Killcraft uses a predictable respawn curve: 15 seconds plus half of the
+// current elapsed game minute (20 seconds at minute 10, 30 at minute 30).
+const BASE_RESPAWN_SECONDS = 15;
 
 // Turbo-style starting gold cushion.
 const TURBO_STARTING_GOLD = 600;
@@ -37,8 +39,13 @@ declare global {
 export class GameMode {
   public readonly Registry = new AbilityRegistry();
   public readonly Gems = new GemManager();
+  public readonly Upgrades = new HeroUpgradeManager(this.Gems);
   public readonly Bounty = new MostWanted(this.Gems);
-  public readonly Offers = new OfferManager(this.Registry, this.Gems, this.Bounty);
+  public readonly Offers = new OfferManager(
+    this.Registry,
+    this.Gems,
+    this.Bounty,
+  );
   private toolsSetupStarted = false;
 
   public static Precache(this: void, context: CScriptPrecacheContext): void {
@@ -56,6 +63,7 @@ export class GameMode {
     GameRules.Addon = new GameMode();
     GameRules.Addon.configure();
     GameRules.Addon.Offers.start();
+    GameRules.Addon.Upgrades.start();
   }
 
   public Reload(): void {
@@ -65,7 +73,9 @@ export class GameMode {
       // declarations (a hot reload keeps a stale set otherwise).
       const hero = PlayerResource.GetSelectedHeroEntity(player);
       if (hero) hero.RemoveModifierByName('modifier_killcraft_arcane');
+      if (hero) hero.RemoveModifierByName('modifier_killcraft_hero_upgrades');
       this.Offers.synchronizePlayer(player);
+      if (hero) this.Upgrades.ensureModifier(hero);
     }
     print('[Killcraft] Scripts reloaded.');
   }
@@ -93,6 +103,18 @@ export class GameMode {
 
     GameRules.GetGameModeEntity().SetModifyExperienceFilter((event) => {
       event.experience *= 2;
+      return true;
+    }, this);
+
+    GameRules.GetGameModeEntity().SetAbilityTuningValueFilter((event) => {
+      const entity = EntIndexToHScript(event.entindex_ability_const);
+      if (
+        entity &&
+        entity.IsBaseNPC() === false &&
+        (entity as CDOTABaseAbility).GetAbilityName?.() === 'item_tpscroll' &&
+        event.value_name_const === 'AbilityCooldown'
+      )
+        event.value = 25;
       return true;
     }, this);
 
@@ -182,7 +204,9 @@ export class GameMode {
       const amount = parts.length > 1 ? (tonumber(parts[1]) ?? 0) : 10;
       if (amount > 0) {
         this.Gems.add(playerId, math.floor(amount));
-        print(`[Killcraft][dev] Gave ${math.floor(amount)} gems to player ${playerId}.`);
+        print(
+          `[Killcraft][dev] Gave ${math.floor(amount)} gems to player ${playerId}.`,
+        );
       }
       return;
     }
@@ -211,10 +235,12 @@ export class GameMode {
     if (!unit.IsRealHero() || unit.IsReincarnating()) return;
     const hero = unit as CDOTA_BaseNPC_Hero;
     // The engine sets the respawn timer as part of the death it is processing,
-    // so it isn't final yet on this frame. Halve it one tick later.
+    // so it isn't final yet on this frame. Replace it one tick later.
     Timers.CreateTimer(0.03, () => {
       if (hero.IsNull() || hero.IsAlive()) return;
-      hero.SetTimeUntilRespawn(hero.GetTimeUntilRespawn() * RESPAWN_TIME_SCALE);
+      const elapsedMinutes =
+        math.max(0, GameRules.GetDOTATime(false, false)) / 60;
+      hero.SetTimeUntilRespawn(BASE_RESPAWN_SECONDS + elapsedMinutes / 2);
     });
   }
 

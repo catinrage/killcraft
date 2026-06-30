@@ -11,6 +11,11 @@ LinkLuaModifier(
   'modifiers/modifier_killcraft_arsenal_slots',
   LuaModifierMotionType.NONE,
 );
+LinkLuaModifier(
+  'modifier_killcraft_hero_upgrades',
+  'modifiers/modifier_killcraft_hero_upgrades',
+  LuaModifierMotionType.NONE,
+);
 
 Object.assign(getfenv(), {
   Activate: GameMode.Activate,
