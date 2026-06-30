@@ -6,6 +6,7 @@
     "postinstall": "node scripts/install.js",
     "launch": "node scripts/launch.js",
     "build": "node node_modules/npm-run-all/bin/run-p/index.js build:*",
+    "build:assets": "node scripts/build-assets.js",
     "build:panorama": "node node_modules/typescript/bin/tsc --project src/panorama/tsconfig.json",
     "build:vscripts": "node node_modules/typescript-to-lua/dist/tstl.js --project src/vscripts/tsconfig.json",
     "dev": "node node_modules/npm-run-all/bin/run-p/index.js dev:*",

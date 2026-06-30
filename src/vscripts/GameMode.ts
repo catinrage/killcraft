@@ -41,10 +41,15 @@ export class GameMode {
   public readonly Offers = new OfferManager(this.Registry, this.Gems, this.Bounty);
   private toolsSetupStarted = false;
 
-  public static Precache(this: void, _context: CScriptPrecacheContext): void {
+  public static Precache(this: void, context: CScriptPrecacheContext): void {
     // Precaching every source hero overflows Source 2's 32,767-entry resource
     // table on the normal map. OfferManager precaches only the source hero of
     // an ability a player actually selects.
+    PrecacheResource(
+      'soundfile',
+      'soundevents/soundevents_addon.vsndevts',
+      context,
+    );
   }
 
   public static Activate(this: void): void {

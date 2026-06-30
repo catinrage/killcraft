@@ -890,8 +890,7 @@ export class OfferManager {
     });
   }
 
-  /** Swaps the ability-bar slots of two owned spells — one arrow click is one
-   *  swap, which keeps the operation simple and easy to trace. */
+  /** Reorders two owned spells — one arrow click is one adjacent swap. */
   private reorderSwap(
     playerId: PlayerID,
     ownedA: string,
@@ -905,18 +904,52 @@ export class OfferManager {
     if (!a || !b || a === b) return;
     const nameA = a.definition.displayAbility;
     const nameB = b.definition.displayAbility;
-    if (!hero.FindAbilityByName(nameA) || !hero.FindAbilityByName(nameB)) return;
+    const abilityA = hero.FindAbilityByName(nameA);
+    const abilityB = hero.FindAbilityByName(nameB);
+    if (!abilityA || !abilityB) return;
+    const slotA = abilityA.GetAbilityIndex();
+    const slotB = abilityB.GetAbilityIndex();
+    if (slotA < 0 || slotB < 0 || slotA === slotB) return;
     print(
-      `[Killcraft][reorder] SWAP '${nameA}'(slot ${this.slotOf(
-        hero,
-        nameA,
-      )}) <-> '${nameB}'(slot ${this.slotOf(hero, nameB)}) ...`,
+      `[Killcraft][reorder] SWAP '${nameA}'(slot ${slotA}) <-> '${nameB}'(slot ${slotB}) ...`,
     );
     try {
       hero.SwapAbilities(nameA, nameB, true, true);
-      print('[Killcraft][reorder] SWAP ok');
+      this.refreshReorderedRoots(hero, progress);
+
+      // Some native abilities re-apply their hidden state during the same
+      // server frame after moving across an innate or upgrade helper. Refresh
+      // once more on the next frame so Panorama receives the final state.
+      const heroEntityIndex = hero.entindex();
+      Timers.CreateTimer(0.03, () => {
+        const currentHero = PlayerResource.GetSelectedHeroEntity(playerId);
+        if (!currentHero || currentHero.entindex() !== heroEntityIndex) return;
+        const currentProgress = this.progress.get(playerId);
+        if (currentProgress)
+          this.refreshReorderedRoots(currentHero, currentProgress);
+      });
+      print(
+        `[Killcraft][reorder] SWAP ok: '${nameA}'=${abilityA.GetAbilityIndex()} '${nameB}'=${abilityB.GetAbilityIndex()}`,
+      );
     } catch (error) {
       print(`[Killcraft][reorder] SWAP FAILED: ${error}`);
+    }
+  }
+
+  /** Logical package roots are always real HUD spells. SwapAbilities also
+   *  writes activation state, and certain native abilities can inherit the
+   *  hidden state of a physical helper slot, so normalize every root after a
+   *  reorder without touching linked Scepter/Shard/hidden members. */
+  private refreshReorderedRoots(
+    hero: CDOTA_BaseNPC_Hero,
+    progress: PlayerProgress,
+  ): void {
+    for (const owned of progress.owned) {
+      const ability = hero.FindAbilityByName(owned.definition.displayAbility);
+      if (!ability) continue;
+      ability.SetHidden(false);
+      ability.SetActivated(true);
+      ability.MarkAbilityButtonDirty();
     }
   }
 
