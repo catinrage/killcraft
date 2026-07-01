@@ -1,6 +1,5 @@
 import { AbilityRegistry } from './killcraft/ability_registry';
 import { GemManager } from './killcraft/gem_manager';
-import { GlobalShop } from './killcraft/global_shop';
 import { HeroUpgradeManager } from './killcraft/hero_upgrade_manager';
 import { MostWanted } from './killcraft/most_wanted';
 import { OfferManager } from './killcraft/offer_manager';
@@ -40,7 +39,6 @@ declare global {
 export class GameMode {
   public readonly Registry = new AbilityRegistry();
   public readonly Gems = new GemManager();
-  public readonly Shop = new GlobalShop();
   public readonly Upgrades = new HeroUpgradeManager(this.Gems);
   public readonly Bounty = new MostWanted(this.Gems);
   public readonly Offers = new OfferManager(
@@ -64,7 +62,6 @@ export class GameMode {
   public static Activate(this: void): void {
     GameRules.Addon = new GameMode();
     GameRules.Addon.configure();
-    GameRules.Addon.Shop.start();
     GameRules.Addon.Offers.start();
     GameRules.Addon.Upgrades.start();
   }
@@ -98,17 +95,24 @@ export class GameMode {
     GameRules.SetGoldPerTick(2);
     GameRules.SetCustomGameSetupTimeout(30);
 
-    // Universal mode makes every item available while near any shop. GlobalShop
-    // extends that behavior to remote Secret Shop purchases.
+    // Use Dota's per-player Turbo courier system. The engine owns courier
+    // spawning, control, progression, death/respawn, cosmetics, and abilities.
+    const mode = GameRules.GetGameModeEntity();
+    mode.SetFreeCourierModeEnabled(true);
+    mode.SetUseTurboCouriers(true);
+    mode.SetStashPurchasingDisabled(true);
+
+    // Every shop carries every item, but a hero or courier must still be within
+    // shop range. Remote purchases are not placed directly into the stash.
     GameRules.SetUseUniversalShopMode(true);
     GameRules.SetStartingGold(TURBO_STARTING_GOLD);
 
-    GameRules.GetGameModeEntity().SetModifyExperienceFilter((event) => {
+    mode.SetModifyExperienceFilter((event) => {
       event.experience *= 2;
       return true;
     }, this);
 
-    GameRules.GetGameModeEntity().SetAbilityTuningValueFilter((event) => {
+    mode.SetAbilityTuningValueFilter((event) => {
       const entity = EntIndexToHScript(event.entindex_ability_const);
       if (
         entity &&
@@ -121,7 +125,7 @@ export class GameMode {
     }, this);
 
     // Steady bonus GPM/XPM on top of the passive gold tick.
-    GameRules.GetGameModeEntity().SetContextThink(
+    mode.SetContextThink(
       'KillcraftBonusIncome',
       () => this.grantBonusIncome(),
       INCOME_INTERVAL,

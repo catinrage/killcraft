@@ -33,10 +33,10 @@ export const HERO_UPGRADE_MAX_LEVEL = 10;
 /** Bonus gained per purchased level. Flat values are game units; the rest are
  * percentages consumed directly by Dota's modifier properties. */
 export const HERO_UPGRADE_VALUES: Record<HeroUpgradeId, number> = {
-  aoeRadius: 30,
-  castRange: 20,
-  movementSpeed: 25,
-  cooldownReduction: 5,
+  aoeRadius: 50,
+  castRange: 60,
+  movementSpeed: 20,
+  cooldownReduction: 6,
   statusResistance: 5,
   nightVision: 75,
   spellAmplification: 8,

@@ -3,6 +3,18 @@
 This file records notable Killcraft changes made after the initial `f8ce682`
 project commit.
 
+## 2026-07-01 — Standard couriers
+
+### Added
+
+- Enabled Dota's native free-courier mode so every player receives a Turbo
+  personal courier with normal ownership, abilities, hero-level progression,
+  death, respawn, cosmetics, stash retrieval, and delivery behavior.
+- Enabled Turbo courier behavior, including native high-speed automatic item
+  delivery.
+- Disabled remote purchasing into the stash; heroes or couriers must now be in
+  shop range to buy Base or Secret Shop items.
+
 ## 2026-07-01 — Published dedicated-server compatibility
 
 ### Fixed
@@ -11,9 +23,6 @@ project commit.
   Valve's Linux dedicated servers can resolve the Lua dependency graph.
 - Removed stale CamelCase Lua build outputs that could be included alongside
   the corrected modules during Workshop packaging.
-- Made Secret Shop components purchasable from anywhere by handling remote
-  purchases server-side; successful purchases retain normal cost and stock
-  behavior and are placed in the player's stash.
 
 ## 2026-06-30 — Hero progression and gameplay tuning
 
@@ -21,10 +30,10 @@ project commit.
 
 - Added a second Gem Shop tab for permanent, match-local hero upgrades.
 - Added ten upgrade tracks with ten levels each:
-  - AoE radius: +30 per level.
-  - Cast range: +20 per level.
-  - Movement speed: +25 per level.
-  - Cooldown reduction: +5% per level.
+  - AoE radius: +50 per level.
+  - Cast range: +60 per level.
+  - Movement speed: +20 per level.
+  - Cooldown reduction: +6% per level.
   - Status resistance: +5% per level.
   - Night vision: +75 per level.
   - Spell amplification: +8% per level.
