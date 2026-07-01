@@ -74,6 +74,11 @@ export class GameMode {
       const hero = PlayerResource.GetSelectedHeroEntity(player);
       if (hero) hero.RemoveModifierByName('modifier_killcraft_arcane');
       if (hero) hero.RemoveModifierByName('modifier_killcraft_hero_upgrades');
+      if (hero) hero.RemoveModifierByName('modifier_killcraft_aoe_upgrade');
+      if (hero)
+        hero.RemoveModifierByName('modifier_killcraft_cast_range_upgrade');
+      if (hero)
+        hero.RemoveModifierByName('modifier_killcraft_cooldown_upgrade');
       this.Offers.synchronizePlayer(player);
       if (hero) this.Upgrades.ensureModifier(hero);
     }
@@ -100,10 +105,10 @@ export class GameMode {
     const mode = GameRules.GetGameModeEntity();
     mode.SetFreeCourierModeEnabled(true);
     mode.SetUseTurboCouriers(true);
-    mode.SetStashPurchasingDisabled(true);
+    mode.SetStashPurchasingDisabled(false);
 
-    // Every shop carries every item, but a hero or courier must still be within
-    // shop range. Remote purchases are not placed directly into the stash.
+    // Remote purchases use the stash as a transit point, allowing Turbo
+    // couriers to retrieve and automatically deliver them.
     GameRules.SetUseUniversalShopMode(true);
     GameRules.SetStartingGold(TURBO_STARTING_GOLD);
 

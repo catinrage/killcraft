@@ -29,6 +29,12 @@ export const HERO_UPGRADE_EARLY_COST = 3;
 export const HERO_UPGRADE_LATE_COST = 5;
 export const HERO_UPGRADE_LATE_START_LEVEL = 6;
 export const HERO_UPGRADE_MAX_LEVEL = 10;
+const HERO_UPGRADE_MODIFIERS = [
+  'modifier_killcraft_hero_upgrades',
+  'modifier_killcraft_aoe_upgrade',
+  'modifier_killcraft_cast_range_upgrade',
+  'modifier_killcraft_cooldown_upgrade',
+];
 
 /** Bonus gained per purchased level. Flat values are game units; the rest are
  * percentages consumed directly by Dota's modifier properties. */
@@ -132,13 +138,10 @@ export class HeroUpgradeManager {
   }
 
   public ensureModifier(hero: CDOTA_BaseNPC): void {
-    if (!hero.HasModifier('modifier_killcraft_hero_upgrades'))
-      hero.AddNewModifier(
-        hero,
-        undefined,
-        'modifier_killcraft_hero_upgrades',
-        {},
-      );
+    for (const modifierName of HERO_UPGRADE_MODIFIERS) {
+      if (!hero.HasModifier(modifierName))
+        hero.AddNewModifier(hero, undefined, modifierName, {});
+    }
   }
 
   private purchase(playerId: PlayerID, rawUpgrade: string): void {
@@ -160,11 +163,12 @@ export class HeroUpgradeManager {
 
     levels[upgrade]++;
     this.ensureModifier(hero);
-    const modifier = hero.FindModifierByName(
-      'modifier_killcraft_hero_upgrades',
-    );
-    if (modifier) modifier.ForceRefresh();
+    for (const modifierName of HERO_UPGRADE_MODIFIERS) {
+      const modifier = hero.FindModifierByName(modifierName);
+      if (modifier) modifier.ForceRefresh();
+    }
     hero.CalculateStatBonus(true);
+    this.refreshAbilityHud(hero);
     this.sync(playerId);
     this.notify(
       playerId,
@@ -190,6 +194,33 @@ export class HeroUpgradeManager {
     return currentLevel + 1 >= HERO_UPGRADE_LATE_START_LEVEL
       ? HERO_UPGRADE_LATE_COST
       : HERO_UPGRADE_EARLY_COST;
+  }
+
+  /** Dota caches cooldown text and targeting data on each ability button. */
+  private refreshAbilityHud(hero: CDOTA_BaseNPC_Hero): void {
+    const markDirty = () => {
+      if (hero.IsNull()) return;
+      for (let index = 0; index < hero.GetAbilityCount(); index++) {
+        const ability = hero.GetAbilityByIndex(index);
+        if (ability) ability.MarkAbilityButtonDirty();
+      }
+      for (let slot = 0; slot <= 16; slot++) {
+        const item = hero.GetItemInSlot(slot);
+        if (item) item.MarkAbilityButtonDirty();
+      }
+    };
+    markDirty();
+    Timers.CreateTimer(0.03, markDirty);
+  }
+
+  private logServerAbilityValues(hero: CDOTA_BaseNPC_Hero): void {
+    for (let index = 0; index < hero.GetAbilityCount(); index++) {
+      const ability = hero.GetAbilityByIndex(index);
+      if (!ability || ability.IsAttributeBonus()) continue;
+      print(
+        `[KCDBG][upgrade-server-ability] index=${index} name=${ability.GetAbilityName()} level=${ability.GetLevel()} cast=${ability.GetCastRange(Vector(0, 0, 0), undefined)} aoe=${ability.GetAOERadius()} cooldown=${ability.GetCooldown(ability.GetLevel() - 1)}`,
+      );
+    }
   }
 
   private onNpcSpawned(event: NpcSpawnedEvent): void {

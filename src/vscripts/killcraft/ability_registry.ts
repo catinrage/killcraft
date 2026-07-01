@@ -83,6 +83,7 @@ const SPECIAL_NATIVE_GROUPS: Record<string, string[]> = {
 export class AbilityRegistry {
   private readonly packages: SpellPackage[] = [];
   private readonly packagesById = new Map<string, SpellPackage>();
+  private readonly debugAssociationSignatures = new Set<string>();
   private readonly heroData: Record<string, HeroKeyValues>;
 
   public constructor() {
@@ -417,6 +418,63 @@ export class AbilityRegistry {
     return math.min(memberMax, math.max(1, packageLevel));
   }
 
+  /**
+   * Expands a package using the live ability's association contract. Valve
+   * uses these links for secondary controls that must be stolen together with
+   * their primary spell (return, jump, cancel, and teleport buttons).
+   *
+   * Definitions are shared, so a relationship discovered for the first owner
+   * is retained for every later offer of the same spell.
+   */
+  public discoverAssociatedMembers(
+    definition: SpellPackage,
+    ability: CDOTABaseAbility,
+  ): void {
+    const known = new Set(definition.members.map((member) => member.name));
+    const add = (name: string, requirement: UpgradeRequirement) => {
+      if (known.has(name)) {
+        // Static LinkedAbility metadata does not always declare that the linked
+        // control starts hidden. The live secondary association is definitive.
+        if (requirement === 'hidden' && name !== definition.displayAbility) {
+          const existing = definition.members.find(
+            (member) => member.name === name,
+          );
+          if (existing?.requirement === 'none') existing.requirement = 'hidden';
+        }
+        return;
+      }
+      if (
+        name.length === 0 ||
+        this.isInnate(name) ||
+        this.shouldIgnoreNative(name)
+      )
+        return;
+      known.add(name);
+      definition.members.push({ name, requirement });
+      print(
+        `[KCDBG][ability-link-add] package=${definition.displayAbility} from=${ability.GetAbilityName()} member=${name} requirement=${requirement}`,
+      );
+    };
+
+    const abilityName = ability.GetAbilityName();
+    const kv = this.getAbilityKv(abilityName);
+    const primary = ability.GetAssociatedPrimaryAbilities() ?? '';
+    const secondary = ability.GetAssociatedSecondaryAbilities() ?? '';
+    const signature = `${abilityName}|${kv.LinkedAbility ?? ''}|${primary}|${secondary}`;
+    if (!this.debugAssociationSignatures.has(signature)) {
+      this.debugAssociationSignatures.add(signature);
+      print(
+        `[KCDBG][ability-links] ability=${abilityName} linked=${kv.LinkedAbility ?? '-'} primary=${primary || '-'} secondary=${secondary || '-'}`,
+      );
+    }
+    if (kv.LinkedAbility)
+      add(kv.LinkedAbility, this.inferHiddenRequirement(kv.LinkedAbility));
+
+    for (const related of this.splitNames(primary))
+      add(related, this.inferHiddenRequirement(related));
+    for (const related of this.splitNames(secondary)) add(related, 'hidden');
+  }
+
   private buildDraftPool(): void {
     for (const heroName in this.heroData) {
       // npc_heroes.txt has scalar top-level keys (e.g. "Version") alongside the
@@ -485,6 +543,13 @@ export class AbilityRegistry {
       ) {
         members.set(kv.AbilityDraftUltShardAbility, 'shard');
         queue.push(kv.AbilityDraftUltShardAbility);
+      }
+      if (kv.LinkedAbility && !members.has(kv.LinkedAbility)) {
+        members.set(
+          kv.LinkedAbility,
+          this.inferHiddenRequirement(kv.LinkedAbility),
+        );
+        queue.push(kv.LinkedAbility);
       }
     }
   }

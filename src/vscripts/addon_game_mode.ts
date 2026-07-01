@@ -16,6 +16,21 @@ LinkLuaModifier(
   'modifiers/modifier_killcraft_hero_upgrades',
   LuaModifierMotionType.NONE,
 );
+LinkLuaModifier(
+  'modifier_killcraft_aoe_upgrade',
+  'modifiers/modifier_killcraft_hero_upgrades',
+  LuaModifierMotionType.NONE,
+);
+LinkLuaModifier(
+  'modifier_killcraft_cast_range_upgrade',
+  'modifiers/modifier_killcraft_hero_upgrades',
+  LuaModifierMotionType.NONE,
+);
+LinkLuaModifier(
+  'modifier_killcraft_cooldown_upgrade',
+  'modifiers/modifier_killcraft_hero_upgrades',
+  LuaModifierMotionType.NONE,
+);
 
 Object.assign(getfenv(), {
   Activate: GameMode.Activate,

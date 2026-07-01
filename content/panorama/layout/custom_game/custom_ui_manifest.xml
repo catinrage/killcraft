@@ -1,0 +1,9 @@
+<root>
+  <scripts>
+    <include src="file://{resources}/scripts/custom_game/manifest.js" />
+  </scripts>
+  <Panel>
+    <CustomUIElement type="Hud" layoutfile="file://{resources}/layout/custom_game/ability_offer.xml" />
+    <CustomUIElement type="Hud" layoutfile="file://{resources}/layout/custom_game/gem_shop.xml" />
+  </Panel>
+</root>

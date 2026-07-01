@@ -36,8 +36,12 @@ export class modifier_killcraft_hero_upgrades extends BaseModifier {
       spellLifesteal: 0,
       debuffAmplification: 0,
     };
-    if (IsServer()) this.refreshBonuses();
-    this.SetHasCustomTransmitterData(true);
+    if (IsServer()) {
+      // Populate before enabling transmission: SetHasCustomTransmitterData
+      // immediately requests the initial server snapshot.
+      this.refreshBonuses();
+      this.SetHasCustomTransmitterData(true);
+    }
   }
 
   public OnRefresh(): void {
@@ -54,6 +58,9 @@ export class modifier_killcraft_hero_upgrades extends BaseModifier {
     data: Record<HeroUpgradeId, number>,
   ): void {
     this.bonuses = data;
+    print(
+      `[KCDBG][upgrade-client-mod] hero=${this.GetParent().GetUnitName()} aoe=${this.value('aoeRadius')} cast=${this.value('castRange')} cdr=${this.value('cooldownReduction')} revision=${this.GetStackCount()}`,
+    );
   }
 
   public IsHidden(): boolean {
@@ -74,10 +81,7 @@ export class modifier_killcraft_hero_upgrades extends BaseModifier {
 
   public DeclareFunctions(): modifierfunction[] {
     return [
-      ModifierFunction.AOE_BONUS_CONSTANT_STACKING,
-      ModifierFunction.CAST_RANGE_BONUS_STACKING,
       ModifierFunction.MOVESPEED_BONUS_CONSTANT,
-      ModifierFunction.COOLDOWN_PERCENTAGE,
       ModifierFunction.STATUS_RESISTANCE_STACKING,
       ModifierFunction.BONUS_NIGHT_VISION,
       ModifierFunction.SPELL_AMPLIFY_PERCENTAGE,
@@ -87,20 +91,8 @@ export class modifier_killcraft_hero_upgrades extends BaseModifier {
     ];
   }
 
-  public GetModifierAoEBonusConstantStacking(): number {
-    return this.value('aoeRadius');
-  }
-
-  public GetModifierCastRangeBonusStacking(): number {
-    return this.value('castRange');
-  }
-
   public GetModifierMoveSpeedBonus_Constant(): number {
     return this.value('movementSpeed');
-  }
-
-  public GetModifierPercentageCooldown(): number {
-    return this.value('cooldownReduction');
   }
 
   public GetModifierStatusResistanceStacking(): number {
@@ -150,11 +142,122 @@ export class modifier_killcraft_hero_upgrades extends BaseModifier {
     if (!GameRules.Addon?.Upgrades) return;
     const playerId = this.GetParent().GetPlayerOwnerID();
     if (playerId < 0) return;
+    let purchasedLevels = 0;
     for (const upgrade in HERO_UPGRADE_VALUES) {
       const id = upgrade as HeroUpgradeId;
-      this.bonuses[id] =
-        GameRules.Addon.Upgrades.getLevel(playerId, id) *
-        HERO_UPGRADE_VALUES[id];
+      const level = GameRules.Addon.Upgrades.getLevel(playerId, id);
+      this.bonuses[id] = level * HERO_UPGRADE_VALUES[id];
+      purchasedLevels += level;
     }
+    // Stack count replication invalidates the client's modifier-property cache;
+    // the actual bonus values still come from the custom transmitter above.
+    this.SetStackCount(purchasedLevels);
+    print(
+      `[KCDBG][upgrade-server-mod] player=${playerId} hero=${this.GetParent().GetUnitName()} aoe=${this.value('aoeRadius')} cast=${this.value('castRange')} cdr=${this.value('cooldownReduction')} revision=${purchasedLevels}`,
+    );
+  }
+}
+
+/** UI-critical bonuses use native stack replication so client targeting and
+ * tooltip code never depends on custom-transmitter cache timing. */
+@registerModifier()
+export class modifier_killcraft_aoe_upgrade extends BaseModifier {
+  public OnCreated(): void {
+    this.refreshValue();
+  }
+  public OnRefresh(): void {
+    this.refreshValue();
+  }
+  public IsHidden(): boolean {
+    return true;
+  }
+  public IsPurgable(): boolean {
+    return false;
+  }
+  public RemoveOnDeath(): boolean {
+    return false;
+  }
+  public DeclareFunctions(): modifierfunction[] {
+    return [ModifierFunction.AOE_BONUS_CONSTANT_STACKING];
+  }
+  public GetModifierAoEBonusConstantStacking(): number {
+    return this.GetStackCount();
+  }
+  private refreshValue(): void {
+    if (!IsServer() || !GameRules.Addon?.Upgrades) return;
+    const playerId = this.GetParent().GetPlayerOwnerID();
+    if (playerId < 0) return;
+    this.SetStackCount(
+      GameRules.Addon.Upgrades.getLevel(playerId, 'aoeRadius') *
+        HERO_UPGRADE_VALUES.aoeRadius,
+    );
+  }
+}
+
+@registerModifier()
+export class modifier_killcraft_cast_range_upgrade extends BaseModifier {
+  public OnCreated(): void {
+    this.refreshValue();
+  }
+  public OnRefresh(): void {
+    this.refreshValue();
+  }
+  public IsHidden(): boolean {
+    return true;
+  }
+  public IsPurgable(): boolean {
+    return false;
+  }
+  public RemoveOnDeath(): boolean {
+    return false;
+  }
+  public DeclareFunctions(): modifierfunction[] {
+    return [ModifierFunction.CAST_RANGE_BONUS_STACKING];
+  }
+  public GetModifierCastRangeBonusStacking(): number {
+    return this.GetStackCount();
+  }
+  private refreshValue(): void {
+    if (!IsServer() || !GameRules.Addon?.Upgrades) return;
+    const playerId = this.GetParent().GetPlayerOwnerID();
+    if (playerId < 0) return;
+    this.SetStackCount(
+      GameRules.Addon.Upgrades.getLevel(playerId, 'castRange') *
+        HERO_UPGRADE_VALUES.castRange,
+    );
+  }
+}
+
+@registerModifier()
+export class modifier_killcraft_cooldown_upgrade extends BaseModifier {
+  public OnCreated(): void {
+    this.refreshValue();
+  }
+  public OnRefresh(): void {
+    this.refreshValue();
+  }
+  public IsHidden(): boolean {
+    return true;
+  }
+  public IsPurgable(): boolean {
+    return false;
+  }
+  public RemoveOnDeath(): boolean {
+    return false;
+  }
+  public DeclareFunctions(): modifierfunction[] {
+    return [ModifierFunction.COOLDOWN_PERCENTAGE];
+  }
+  public GetModifierPercentageCooldown(): number {
+    return this.GetStackCount();
+  }
+  private refreshValue(): void {
+    if (!IsServer() || !GameRules.Addon?.Upgrades) return;
+    const playerId = this.GetParent().GetPlayerOwnerID();
+    if (playerId < 0) return;
+    this.SetStackCount(
+      GameRules.Addon.Upgrades.getLevel(playerId, 'cooldownReduction') *
+        HERO_UPGRADE_VALUES.cooldownReduction,
+    );
   }
 }

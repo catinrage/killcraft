@@ -78,6 +78,7 @@ export class OfferManager {
   private readonly strippedNatives = new Map<PlayerID, Set<string>>();
   // Consecutive deaths since the player last got a kill (drives pity offers).
   private readonly deathStreak = new Map<PlayerID, number>();
+  private readonly debugAbilityStates = new Map<string, string>();
   private nextToken = 1;
   private nextStealToken = 1;
   private lastMaintenance = 0;
@@ -335,7 +336,10 @@ export class OfferManager {
 
     if (now - this.lastMaintenance >= 0.5) {
       this.lastMaintenance = now;
-      for (const [playerId] of this.progress) this.synchronizePlayer(playerId);
+      for (const [playerId] of this.progress) {
+        this.synchronizePlayer(playerId);
+        this.logAbilityStateChanges(playerId);
+      }
     }
   }
 
@@ -929,20 +933,33 @@ export class OfferManager {
     }
   }
 
-  /** Logical package roots are always real HUD spells. SwapAbilities also
-   *  writes activation state, and certain native abilities can inherit the
-   *  hidden state of a physical helper slot, so normalize every root after a
-   *  reorder without touching linked Scepter/Shard/hidden members. */
+  /** Logical package roots are normally HUD spells. Do not unhide one while a
+   *  linked alternate-state control is visible (e.g. Return Chakram or Ethereal
+   *  Jaunt); in that state the engine intentionally replaced the root. */
   private refreshReorderedRoots(
     hero: CDOTA_BaseNPC_Hero,
     progress: PlayerProgress,
   ): void {
     for (const owned of progress.owned) {
-      const ability = hero.FindAbilityByName(owned.definition.displayAbility);
-      if (!ability) continue;
-      ability.SetHidden(false);
-      ability.SetActivated(true);
-      ability.MarkAbilityButtonDirty();
+      const root = hero.FindAbilityByName(owned.definition.displayAbility);
+      if (!root) continue;
+      const alternateVisible = owned.definition.members.some((member) => {
+        if (
+          member.name === owned.definition.displayAbility ||
+          member.requirement !== 'hidden'
+        )
+          return false;
+        const linked = hero.FindAbilityByName(member.name);
+        return linked !== undefined && !linked.IsHidden();
+      });
+      if (!alternateVisible) {
+        root.SetHidden(false);
+        root.SetActivated(true);
+      }
+      for (const member of owned.definition.members) {
+        const ability = hero.FindAbilityByName(member.name);
+        if (ability) ability.MarkAbilityButtonDirty();
+      }
     }
   }
 
@@ -1039,18 +1056,33 @@ export class OfferManager {
     definition: SpellPackage,
     beginReady: boolean,
   ): void {
-    for (const member of definition.members) {
+    // The array can grow while live associated abilities are discovered.
+    let cursor = 0;
+    while (cursor < definition.members.length) {
+      const member = definition.members[cursor++];
       let ability = hero.FindAbilityByName(member.name);
-      if (!ability) ability = hero.AddAbility(member.name);
+      const newlyAdded = ability === undefined;
+      if (newlyAdded) ability = hero.AddAbility(member.name);
       if (!ability) continue;
+      this.registry.discoverAssociatedMembers(definition, ability);
       const targetLevel = this.registry.getMemberLevel(
         member,
         definition,
         hero.GetLevel(),
       );
       if (ability.GetLevel() !== targetLevel) ability.SetLevel(targetLevel);
-      this.applyUpgradeVisibility(hero, ability, member);
+      if (
+        newlyAdded ||
+        member.requirement === 'scepter' ||
+        member.requirement === 'shard'
+      )
+        this.applyUpgradeVisibility(hero, ability, member);
       if (beginReady) ability.EndCooldown();
+
+      if (newlyAdded)
+        print(
+          `[KCDBG][ability-add] hero=${hero.GetUnitName()} package=${definition.displayAbility} member=${member.name} requirement=${member.requirement} index=${ability.GetAbilityIndex()} hidden=${ability.IsHidden() ? 1 : 0} active=${ability.IsActivated() ? 1 : 0} level=${ability.GetLevel()}`,
+        );
     }
   }
 
@@ -1059,9 +1091,32 @@ export class OfferManager {
     definition: SpellPackage,
   ): void {
     for (const member of definition.members) {
-      if (member.requirement === 'none') continue;
+      if (member.requirement !== 'scepter' && member.requirement !== 'shard')
+        continue;
       const ability = hero.FindAbilityByName(member.name);
       if (ability) this.applyUpgradeVisibility(hero, ability, member);
+    }
+  }
+
+  /** Logs only state transitions, so casts are visible without console spam. */
+  private logAbilityStateChanges(playerId: PlayerID): void {
+    const hero = PlayerResource.GetSelectedHeroEntity(playerId);
+    const progress = this.progress.get(playerId);
+    if (!hero || !progress) return;
+    for (const owned of progress.owned) {
+      if (owned.native && owned.definition.members.length <= 1) continue;
+      for (const member of owned.definition.members) {
+        const ability = hero.FindAbilityByName(member.name);
+        const state = ability
+          ? `idx=${ability.GetAbilityIndex()} hidden=${ability.IsHidden() ? 1 : 0} active=${ability.IsActivated() ? 1 : 0} level=${ability.GetLevel()} ready=${ability.IsCooldownReady() ? 1 : 0}`
+          : 'MISSING';
+        const key = `${playerId}:${owned.ownedId}:${member.name}`;
+        if (this.debugAbilityStates.get(key) === state) continue;
+        this.debugAbilityStates.set(key, state);
+        print(
+          `[KCDBG][ability-state] player=${playerId} hero=${hero.GetUnitName()} package=${owned.definition.displayAbility} member=${member.name} requirement=${member.requirement} ${state}`,
+        );
+      }
     }
   }
 

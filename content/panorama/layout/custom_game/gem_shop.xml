@@ -1,0 +1,369 @@
+<root>
+  <styles>
+    <include src="s2r://panorama/styles/dotastyles.css" />
+    <include src="file://{resources}/styles/custom_game/gem_shop.css" />
+  </styles>
+  <scripts>
+    <include src="file://{resources}/scripts/custom_game/gem_shop.js" />
+  </scripts>
+
+  <Panel class="KcGemRoot" hittest="false">
+
+    <!-- Collapsible HUD button bar; the arrow remains visible while collapsed. -->
+    <Panel id="KcButtonBar" class="KcButtonBar" hittest="false">
+      <Panel id="HudBarToggle" class="HudBarToggle" hittest="true">
+        <Label id="HudBarToggleArrow" text="▶" />
+      </Panel>
+      <Panel id="HelpButton" class="KcHudButton" hittest="true">
+        <Label class="KcHudGlyph" text="?" />
+        <Label class="KcHudText" text="HELP" />
+      </Panel>
+      <Panel id="ReorderButton" class="KcHudButton" hittest="true">
+        <Label class="KcHudGlyph" text="⇅" />
+        <Label class="KcHudText" text="SPELLS" />
+      </Panel>
+      <Panel id="BuyOfferButton" class="KcHudButton OfferButton" hittest="true">
+        <Label class="KcHudGlyph OfferGlyph" text="⚔" />
+        <Panel class="GemBadgeText">
+          <Label class="KcHudText" text="BUY OFFER" />
+          <Label class="OfferCost" text="1600 gold" />
+        </Panel>
+      </Panel>
+      <Panel id="GemBadge" class="KcHudButton GemButton" hittest="true">
+        <Panel class="GemIcon">
+          <Panel class="GemIconShine" />
+        </Panel>
+        <Panel class="GemBadgeText">
+          <Label id="GemCount" class="GemCount" text="0" />
+          <Label class="GemLabel" text="GEM SHOP" />
+        </Panel>
+      </Panel>
+    </Panel>
+
+    <Label id="KcToast" class="KcToast Hidden" text="" />
+
+    <!-- Most Wanted bounty board (top center, all clients) -->
+    <Panel id="MostWantedBar" class="MostWantedBar Hidden" hittest="false">
+      <Label class="MwTitle" text="MOST WANTED" />
+      <Panel id="MostWantedList" class="MwList" />
+    </Panel>
+
+    <!-- Shop modal -->
+    <Panel id="ShopModal" class="KcModal Hidden" hittest="true">
+      <Panel id="ShopShade" class="KcModalShade" hittest="true" />
+      <Panel class="KcModalBox ShopBox">
+        <Panel class="KcModalTopRule" />
+        <Panel class="KcModalHeader">
+          <Label class="KcKicker" text="KILLCRAFT" />
+          <Label class="KcModalTitle" text="GEM SHOP" />
+          <Panel class="KcGemTally">
+            <Panel class="GemIcon Small"><Panel class="GemIconShine" /></Panel>
+            <Label id="ShopGemCount" class="KcGemTallyText" text="" />
+          </Panel>
+        </Panel>
+
+        <Panel class="ShopTabs">
+          <Panel id="ShopTabItems" class="ShopTab Active" hittest="true">
+            <Label text="ARSENAL" />
+          </Panel>
+          <Panel id="ShopTabUpgrades" class="ShopTab" hittest="true">
+            <Label text="HERO UPGRADES" />
+          </Panel>
+        </Panel>
+
+        <Panel id="ShopItems" class="ShopOptions ShopPage">
+          <Panel id="BuyUltimate" class="ShopOption" hittest="true">
+            <Panel class="ShopOptionIcon UltimateGlyph" />
+            <Panel class="ShopOptionBody">
+              <Label class="ShopOptionName" text="ULTIMATE SELECTION" />
+              <Label class="ShopOptionDesc" text="Open a hand-picked offer of ultimates only." />
+            </Panel>
+            <Panel class="ShopOptionCost">
+              <Label class="ShopCostNum" text="4" />
+              <Panel class="GemIcon Tiny"><Panel class="GemIconShine" /></Panel>
+            </Panel>
+          </Panel>
+
+          <Panel id="BuySteal" class="ShopOption" hittest="true">
+            <Panel class="ShopOptionIcon StealGlyph" />
+            <Panel class="ShopOptionBody">
+              <Label class="ShopOptionName" text="STEAL A SPELL" />
+              <Label class="ShopOptionDesc" text="Rip any spell — even a default one — from an enemy." />
+            </Panel>
+            <Panel class="ShopOptionCost">
+              <Label class="ShopCostNum" text="6" />
+              <Panel class="GemIcon Tiny"><Panel class="GemIconShine" /></Panel>
+            </Panel>
+          </Panel>
+
+          <Panel id="BuyCurse" class="ShopOption" hittest="true">
+            <Panel class="ShopOptionIcon CurseGlyph" />
+            <Panel class="ShopOptionBody">
+              <Label class="ShopOptionName" text="CURSE A SPELL" />
+              <Label class="ShopOptionDesc" text="Disable one of an enemy's spells for 60 seconds." />
+            </Panel>
+            <Panel class="ShopOptionCost">
+              <Label class="ShopCostNum" text="4" />
+              <Panel class="GemIcon Tiny"><Panel class="GemIconShine" /></Panel>
+            </Panel>
+          </Panel>
+
+          <Panel id="BuySlot" class="ShopOption" hittest="true">
+            <Panel class="ShopOptionIcon SlotGlyph" />
+            <Panel class="ShopOptionBody">
+              <Label class="ShopOptionName" text="EXTRA ARSENAL SLOT" />
+              <Label class="ShopOptionDesc" text="Permanently hold one more spell (max +4)." />
+            </Panel>
+            <Panel class="ShopOptionCost">
+              <Label class="ShopCostNum" text="8" />
+              <Panel class="GemIcon Tiny"><Panel class="GemIconShine" /></Panel>
+            </Panel>
+          </Panel>
+
+          <Panel id="BuySell" class="ShopOption" hittest="true">
+            <Panel class="ShopOptionIcon SellGlyph" />
+            <Panel class="ShopOptionBody">
+              <Label class="ShopOptionName" text="SELL A SPELL" />
+              <Label class="ShopOptionDesc" text="Drop an acquired spell to free a slot." />
+            </Panel>
+            <Panel class="ShopOptionCost RefundCost">
+              <Label class="ShopCostNum" text="+1" />
+              <Panel class="GemIcon Tiny"><Panel class="GemIconShine" /></Panel>
+            </Panel>
+          </Panel>
+
+          <Panel id="BuyBuyback" class="ShopOption" hittest="true">
+            <Panel class="ShopOptionIcon BuybackGlyph" />
+            <Panel class="ShopOptionBody">
+              <Label class="ShopOptionName" text="GEM BUYBACK" />
+              <Label class="ShopOptionDesc" text="Respawn instantly while dead, paid in gems." />
+            </Panel>
+            <Panel class="ShopOptionCost">
+              <Label class="ShopCostNum" text="5" />
+              <Panel class="GemIcon Tiny"><Panel class="GemIconShine" /></Panel>
+            </Panel>
+          </Panel>
+
+        </Panel>
+
+        <Panel id="ShopUpgrades" class="ShopPage Hidden">
+          <Label class="UpgradeHint" text="Levels 1–5 cost 3 gems. Levels 6–10 cost 5 gems. Bonuses persist through death." />
+          <Panel id="UpgradeGrid" class="UpgradeGrid" />
+        </Panel>
+
+        <Panel class="KcModalFooter">
+          <Panel id="CloseShop" class="KcGhostButton" hittest="true">
+            <Label text="CLOSE" />
+          </Panel>
+        </Panel>
+      </Panel>
+    </Panel>
+
+    <!-- Steal modal (opened from the shop) -->
+    <Panel id="StealModal" class="KcModal Hidden" hittest="true">
+      <Panel id="StealShade" class="KcModalShade" hittest="true" />
+      <Panel class="KcModalBox">
+        <Panel class="KcModalTopRule" />
+        <Panel class="KcModalHeader">
+          <Label class="KcKicker" text="KILLCRAFT" />
+          <Label id="StealTitle" class="KcModalTitle" text="STEAL A SPELL" />
+          <Panel class="KcGemTally">
+            <Panel class="GemIcon Small"><Panel class="GemIconShine" /></Panel>
+            <Label id="StealGemCount" class="KcGemTallyText" text="" />
+          </Panel>
+        </Panel>
+        <Label id="StealPrompt" class="StealPrompt" text="Choose an enemy, then one of their spells to rip away." />
+        <Panel id="StealList" class="StealList" />
+        <Panel class="KcModalFooter">
+          <Panel id="StealBack" class="KcGhostButton" hittest="true">
+            <Label text="CANCEL" />
+          </Panel>
+        </Panel>
+      </Panel>
+    </Panel>
+
+    <!-- Sell modal (opened from the shop) -->
+    <Panel id="SellModal" class="KcModal Hidden" hittest="true">
+      <Panel id="SellShade" class="KcModalShade" hittest="true" />
+      <Panel class="KcModalBox Narrow">
+        <Panel class="KcModalTopRule" />
+        <Panel class="KcModalHeader">
+          <Label class="KcKicker" text="KILLCRAFT" />
+          <Label class="KcModalTitle" text="SELL A SPELL" />
+          <Panel class="KcGemTally">
+            <Panel class="GemIcon Small"><Panel class="GemIconShine" /></Panel>
+            <Label id="SellGemCount" class="KcGemTallyText" text="" />
+          </Panel>
+        </Panel>
+        <Label class="StealPrompt" text="Choose an acquired spell to sell back for a gem." />
+        <Panel id="SellList" class="StealList" />
+        <Panel class="KcModalFooter">
+          <Panel id="SellBack" class="KcGhostButton" hittest="true">
+            <Label text="CANCEL" />
+          </Panel>
+        </Panel>
+      </Panel>
+    </Panel>
+
+    <!-- Arsenal reorder modal -->
+    <Panel id="ReorderModal" class="KcModal Hidden" hittest="true">
+      <Panel id="ReorderShade" class="KcModalShade" hittest="true" />
+      <Panel class="KcModalBox Narrow">
+        <Panel class="KcModalTopRule" />
+        <Panel class="KcModalHeader">
+          <Label class="KcKicker" text="KILLCRAFT" />
+          <Label class="KcModalTitle" text="REORDER ARSENAL" />
+        </Panel>
+        <Label class="ReorderHint" text="Use the arrows to move a spell up or down its ability-bar order." />
+        <Panel id="ReorderList" class="ReorderList" />
+        <Panel class="KcModalFooter">
+          <Panel id="ReorderClose" class="KcPrimaryButton" hittest="true">
+            <Label text="DONE" />
+          </Panel>
+        </Panel>
+      </Panel>
+    </Panel>
+
+    <!-- Help / rules modal -->
+    <Panel id="HelpModal" class="KcModal Hidden" hittest="true">
+      <Panel id="HelpShade" class="KcModalShade" hittest="true" />
+      <Panel class="KcModalBox HelpBox">
+        <Panel class="KcModalTopRule" />
+        <Panel class="KcModalHeader">
+          <Label class="KcKicker" text="KILLCRAFT" />
+          <Label class="KcModalTitle" text="HOW TO PLAY" />
+        </Panel>
+
+        <Panel class="HelpTabs">
+          <Panel id="HelpTabBasics" class="HelpTab Active" hittest="true">
+            <Label text="BASICS" />
+          </Panel>
+          <Panel id="HelpTabShop" class="HelpTab" hittest="true">
+            <Label text="GEM SHOP" />
+          </Panel>
+          <Panel id="HelpTabCombat" class="HelpTab" hittest="true">
+            <Label text="COMBAT &amp; ECONOMY" />
+          </Panel>
+        </Panel>
+
+        <Panel class="HelpPages">
+
+          <Panel id="HelpPageBasics" class="HelpPage">
+            <Panel class="HelpRow">
+              <Label class="HelpGlyph" text="⚔" />
+              <Panel class="HelpBody">
+                <Label class="HelpHead" text="Kill to craft your kit" />
+                <Label class="HelpText" text="Killing an enemy hero earns an offer of four abilities borrowed from across the entire roster. Take one — at most one ultimate per offer — within 20 seconds." />
+              </Panel>
+            </Panel>
+            <Panel class="HelpRow">
+              <Label class="HelpGlyph" text="✦" />
+              <Panel class="HelpBody">
+                <Label class="HelpHead" text="Build your arsenal" />
+                <Label class="HelpText" text="Hold up to six spells (expandable in the shop). When it is full, claiming a new one lets you replace one you already own." />
+              </Panel>
+            </Panel>
+            <Panel class="HelpRow">
+              <Label class="HelpGlyph" text="✨" />
+              <Panel class="HelpBody">
+                <Label class="HelpHead" text="Half-price casting" />
+                <Label class="HelpText" text="Every hero carries a permanent buff: all ability mana costs are cut by 50%, so you can cast far more often." />
+              </Panel>
+            </Panel>
+            <Panel class="HelpRow">
+              <Label class="HelpGlyph GemGlyph" text="◆" />
+              <Panel class="HelpBody">
+                <Label class="HelpHead" text="Discard for gems" />
+                <Label class="HelpText" text="Not feeling an offer? Discard it to bank one purple gem instead of an ability — spend gems in the Gem Shop." />
+              </Panel>
+            </Panel>
+            <Panel class="HelpRow">
+              <Label class="HelpGlyph" text="✚" />
+              <Panel class="HelpBody">
+                <Label class="HelpHead" text="Pity for the unlucky" />
+                <Label class="HelpText" text="Die three times in a row without a kill and you receive a pity offering — with a guaranteed ultimate." />
+              </Panel>
+            </Panel>
+          </Panel>
+
+          <Panel id="HelpPageShop" class="HelpPage Hidden">
+            <Panel class="HelpRow">
+              <Label class="HelpGlyph" text="✸" />
+              <Panel class="HelpBody">
+                <Label class="HelpHead" text="Ultimate Selection — 4◆" />
+                <Label class="HelpText" text="Open a hand-picked offer made up entirely of ultimates." />
+              </Panel>
+            </Panel>
+            <Panel class="HelpRow">
+              <Label class="HelpGlyph" text="✋" />
+              <Panel class="HelpBody">
+                <Label class="HelpHead" text="Steal a Spell — 6◆" />
+                <Label class="HelpText" text="Rip any spell — even a default one — straight out of an enemy's arsenal. They are told what was taken." />
+              </Panel>
+            </Panel>
+            <Panel class="HelpRow">
+              <Label class="HelpGlyph" text="✖" />
+              <Panel class="HelpBody">
+                <Label class="HelpHead" text="Curse a Spell — 4◆" />
+                <Label class="HelpText" text="Disable one of an enemy's spells for 60 seconds." />
+              </Panel>
+            </Panel>
+            <Panel class="HelpRow">
+              <Label class="HelpGlyph" text="➕" />
+              <Panel class="HelpBody">
+                <Label class="HelpHead" text="Extra Arsenal Slot — 8◆" />
+                <Label class="HelpText" text="Permanently raise your spell cap by one, up to four extra slots." />
+              </Panel>
+            </Panel>
+            <Panel class="HelpRow">
+              <Label class="HelpGlyph" text="↩" />
+              <Panel class="HelpBody">
+                <Label class="HelpHead" text="Sell a Spell — refunds 1◆" />
+                <Label class="HelpText" text="Drop any owned spell to free a slot and recover a gem." />
+              </Panel>
+            </Panel>
+            <Panel class="HelpRow">
+              <Label class="HelpGlyph" text="↻" />
+              <Panel class="HelpBody">
+                <Label class="HelpHead" text="Gem Buyback — 5◆" />
+                <Label class="HelpText" text="Respawn instantly while dead, paid in gems instead of gold." />
+              </Panel>
+            </Panel>
+          </Panel>
+
+          <Panel id="HelpPageCombat" class="HelpPage Hidden">
+            <Panel class="HelpRow">
+              <Label class="HelpGlyph DangerGlyph" text="★" />
+              <Panel class="HelpBody">
+                <Label class="HelpHead" text="Most Wanted" />
+                <Label class="HelpText" text="Score three kills without dying and you become Most Wanted — a marked target. Whoever ends your streak collects a bounty in gold and gems that grows the longer you survive." />
+              </Panel>
+            </Panel>
+            <Panel class="HelpRow">
+              <Label class="HelpGlyph" text="⚡" />
+              <Panel class="HelpBody">
+                <Label class="HelpHead" text="Turbo economy" />
+                <Label class="HelpText" text="Double gold and XP, halved respawn timers, and buy from anywhere. Get back into the fight fast." />
+              </Panel>
+            </Panel>
+            <Panel class="HelpRow">
+              <Label class="HelpGlyph" text="⛁" />
+              <Panel class="HelpBody">
+                <Label class="HelpHead" text="Bonus income" />
+                <Label class="HelpText" text="A steady stream of bonus gold and experience trickles in over time, on top of the usual passive gold." />
+              </Panel>
+            </Panel>
+          </Panel>
+
+        </Panel>
+
+        <Panel class="KcModalFooter">
+          <Panel id="HelpClose" class="KcPrimaryButton" hittest="true">
+            <Label text="GOT IT" />
+          </Panel>
+        </Panel>
+      </Panel>
+    </Panel>
+
+  </Panel>
+</root>

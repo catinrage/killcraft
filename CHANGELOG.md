@@ -3,6 +3,23 @@
 This file records notable Killcraft changes made after the initial `f8ce682`
 project commit.
 
+## 2026-07-01 — Linked abilities and upgrade HUD accuracy
+
+### Fixed
+
+- Acquired spells now recursively include Valve-defined linked and associated
+  controls, covering return, teleport, jump, and cancel states without
+  hero-specific exceptions.
+- Reordering no longer forces a primary spell visible while one of its linked
+  alternate-state controls is legitimately active.
+- AoE, cast-range, and cooldown upgrades now use dedicated, natively replicated
+  stack modifiers, and ability HUD caches refresh after purchases so targeting
+  previews and cooldown tooltips receive the upgraded values.
+- Synchronized the Gem Shop's displayed per-level values with the server's
+  authoritative upgrade values.
+- Added `[KCDBG]` server, modifier-client, and Panorama diagnostics for linked
+  ability state transitions and upgraded ability values.
+
 ## 2026-07-01 — Standard couriers
 
 ### Added
@@ -12,8 +29,8 @@ project commit.
   death, respawn, cosmetics, stash retrieval, and delivery behavior.
 - Enabled Turbo courier behavior, including native high-speed automatic item
   delivery.
-- Disabled remote purchasing into the stash; heroes or couriers must now be in
-  shop range to buy Base or Secret Shop items.
+- Enabled remote purchasing into the stash so Turbo couriers can retrieve and
+  automatically deliver purchases.
 
 ## 2026-07-01 — Published dedicated-server compatibility
 
