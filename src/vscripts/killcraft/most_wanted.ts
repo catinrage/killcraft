@@ -1,4 +1,4 @@
-import type { GemManager } from './GemManager';
+import type { GemManager } from './gem_manager';
 
 // Consecutive enemy-hero kills (with no death in between) that mark a player.
 const MOST_WANTED_THRESHOLD = 3;

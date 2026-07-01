@@ -3,9 +3,9 @@ import type {
   OwnedSpellPackage,
   SpellMember,
   SpellPackage,
-} from './AbilityRegistry';
-import type { GemManager } from './GemManager';
-import type { MostWanted } from './MostWanted';
+} from './ability_registry';
+import type { GemManager } from './gem_manager';
+import type { MostWanted } from './most_wanted';
 
 const OFFER_COUNT = 4;
 const MAX_LOGICAL_SPELLS = 6;
@@ -544,10 +544,7 @@ export class OfferManager {
     if (buff !== undefined) buff.SetStackCount(stacks);
   }
 
-  private purchaseBuyback(
-    playerId: PlayerID,
-    hero: CDOTA_BaseNPC_Hero,
-  ): void {
+  private purchaseBuyback(playerId: PlayerID, hero: CDOTA_BaseNPC_Hero): void {
     if (hero.IsAlive()) {
       this.notify(playerId, 'Buyback is only available while you are dead.');
       return;
@@ -834,11 +831,7 @@ export class OfferManager {
     });
   }
 
-  private chooseSell(
-    playerId: PlayerID,
-    token: number,
-    ownedId: string,
-  ): void {
+  private chooseSell(playerId: PlayerID, token: number, ownedId: string): void {
     if (this.sellSessions.get(playerId) !== token) return;
     this.sellSessions.delete(playerId);
     const hero = PlayerResource.GetSelectedHeroEntity(playerId);
@@ -997,7 +990,9 @@ export class OfferManager {
     this.ensureSourceHeroPrecached(definition.sourceHero, playerId, () => {
       this.pendingOwnedPackages.delete(owned.ownedId);
       const currentHero = PlayerResource.GetSelectedHeroEntity(playerId);
-      const currentProgress = currentHero ? this.progress.get(playerId) : undefined;
+      const currentProgress = currentHero
+        ? this.progress.get(playerId)
+        : undefined;
       if (
         !currentHero ||
         !currentProgress ||

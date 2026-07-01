@@ -3,6 +3,18 @@
 This file records notable Killcraft changes made after the initial `f8ce682`
 project commit.
 
+## 2026-07-01 — Published dedicated-server compatibility
+
+### Fixed
+
+- Renamed all VScript modules and imports to consistent lowercase paths so
+  Valve's Linux dedicated servers can resolve the Lua dependency graph.
+- Removed stale CamelCase Lua build outputs that could be included alongside
+  the corrected modules during Workshop packaging.
+- Made Secret Shop components purchasable from anywhere by handling remote
+  purchases server-side; successful purchases retain normal cost and stock
+  behavior and are placed in the player's stash.
+
 ## 2026-06-30 — Hero progression and gameplay tuning
 
 ### Added

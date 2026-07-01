@@ -1,7 +1,7 @@
 import {
   HERO_UPGRADE_VALUES,
   type HeroUpgradeId,
-} from '../killcraft/HeroUpgradeManager';
+} from '../killcraft/hero_upgrade_manager';
 import { BaseModifier, registerModifier } from '../lib/dota_ts_adapter';
 
 /** Permanent stat bonuses purchased from the gem shop. The levels themselves

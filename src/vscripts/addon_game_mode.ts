@@ -1,5 +1,5 @@
 import './lib/timers';
-import { GameMode } from './GameMode';
+import { GameMode } from './game_mode';
 
 LinkLuaModifier(
   'modifier_killcraft_arcane',

@@ -1,4 +1,4 @@
-import type { GemManager } from './GemManager';
+import type { GemManager } from './gem_manager';
 
 export type HeroUpgradeId =
   | 'aoeRadius'

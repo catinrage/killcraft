@@ -1,8 +1,9 @@
-import { AbilityRegistry } from './killcraft/AbilityRegistry';
-import { GemManager } from './killcraft/GemManager';
-import { HeroUpgradeManager } from './killcraft/HeroUpgradeManager';
-import { MostWanted } from './killcraft/MostWanted';
-import { OfferManager } from './killcraft/OfferManager';
+import { AbilityRegistry } from './killcraft/ability_registry';
+import { GemManager } from './killcraft/gem_manager';
+import { GlobalShop } from './killcraft/global_shop';
+import { HeroUpgradeManager } from './killcraft/hero_upgrade_manager';
+import { MostWanted } from './killcraft/most_wanted';
+import { OfferManager } from './killcraft/offer_manager';
 
 // Killcraft uses a predictable respawn curve: 15 seconds plus half of the
 // current elapsed game minute (20 seconds at minute 10, 30 at minute 30).
@@ -39,6 +40,7 @@ declare global {
 export class GameMode {
   public readonly Registry = new AbilityRegistry();
   public readonly Gems = new GemManager();
+  public readonly Shop = new GlobalShop();
   public readonly Upgrades = new HeroUpgradeManager(this.Gems);
   public readonly Bounty = new MostWanted(this.Gems);
   public readonly Offers = new OfferManager(
@@ -62,6 +64,7 @@ export class GameMode {
   public static Activate(this: void): void {
     GameRules.Addon = new GameMode();
     GameRules.Addon.configure();
+    GameRules.Addon.Shop.start();
     GameRules.Addon.Offers.start();
     GameRules.Addon.Upgrades.start();
   }
@@ -95,9 +98,8 @@ export class GameMode {
     GameRules.SetGoldPerTick(2);
     GameRules.SetCustomGameSetupTimeout(30);
 
-    // Turbo feel: a custom game can't switch to the matchmaking Turbo mode, so
-    // we replicate its hallmarks — buy from anywhere and a healthy gold cushion
-    // (alongside the 2x gold/xp and halved respawn handled elsewhere).
+    // Universal mode makes every item available while near any shop. GlobalShop
+    // extends that behavior to remote Secret Shop purchases.
     GameRules.SetUseUniversalShopMode(true);
     GameRules.SetStartingGold(TURBO_STARTING_GOLD);
 

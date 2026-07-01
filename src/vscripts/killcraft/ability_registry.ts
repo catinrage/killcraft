@@ -289,7 +289,9 @@ export class AbilityRegistry {
     if (draftAbilities) {
       for (const key in draftAbilities) {
         for (const rawName of this.splitCommaList(draftAbilities[key]))
-          primaryDraftSet.add(this.normalizeNativeDraftName(rawName, currentSet));
+          primaryDraftSet.add(
+            this.normalizeNativeDraftName(rawName, currentSet),
+          );
       }
     }
 
